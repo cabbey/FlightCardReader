@@ -574,8 +574,8 @@ class TestListEvents:
         assert summaries[1].slug == "2026/nxrs"
         assert summaries[1].event_name == "NXRS 2026"
 
-    def test_sorted_chronologically_by_date(self, tmp_path: Path) -> None:
-        """list_events orders by event date, not slug."""
+    def test_sorted_newest_first_by_date(self, tmp_path: Path) -> None:
+        """list_events orders by event date, newest first, not by slug."""
         events_dir = tmp_path / "events"
         _write_event_config(events_dir / "a" / "config.json", "Late", "2026-09-01", "2026-09-03")
         _write_event_config(events_dir / "b" / "config.json", "Early", "2026-03-01", "2026-03-03")
@@ -584,7 +584,7 @@ class TestListEvents:
         mgr = EventManager(_make_server_config(events_dir))
         mgr.discover_events()
 
-        assert [s.event_name for s in mgr.list_events()] == ["Early", "Mid", "Late"]
+        assert [s.event_name for s in mgr.list_events()] == ["Late", "Mid", "Early"]
 
     def test_open_status_reflected(self, tmp_path: Path) -> None:
         """list_events correctly shows is_open status."""
