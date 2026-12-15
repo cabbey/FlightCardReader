@@ -506,10 +506,19 @@ class EventManager:
         """Return a list of event summaries for the top-level events page.
 
         Returns:
-            List of EventSummary objects sorted by slug.
+            List of EventSummary objects sorted chronologically by event start date,
+            then end date, then slug.
         """
         summaries = []
-        for slug in sorted(self._events.keys()):
+        ordered = sorted(
+            self._events.keys(),
+            key=lambda s: (
+                self._events[s].event_config.event_date_range.start,
+                self._events[s].event_config.event_date_range.end,
+                s,
+            ),
+        )
+        for slug in ordered:
             info = self._events[slug]
             summaries.append(
                 EventSummary(

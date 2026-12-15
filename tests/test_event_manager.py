@@ -23,12 +23,17 @@ from flight_card_scanner.event_manager import EventInfo, EventManager, EventSumm
 # ---------------------------------------------------------------------------
 
 
-def _write_event_config(path: Path, event_name: str = "Test Event") -> None:
+def _write_event_config(
+    path: Path,
+    event_name: str = "Test Event",
+    start: str = "2026-05-01",
+    end: str = "2026-05-03",
+) -> None:
     """Write a minimal valid event config.json at the given path."""
     path.parent.mkdir(parents=True, exist_ok=True)
     config = {
         "event_name": event_name,
-        "event_date_range": {"start": "2026-05-01", "end": "2026-05-03"},
+        "event_date_range": {"start": start, "end": end},
         "extraction_mode": "deferred",
         "extraction_endpoints": [
             {"url": "http://localhost:11434", "concurrency": 1}
@@ -568,6 +573,18 @@ class TestListEvents:
         assert summaries[0].is_open is False
         assert summaries[1].slug == "2026/nxrs"
         assert summaries[1].event_name == "NXRS 2026"
+
+    def test_sorted_chronologically_by_date(self, tmp_path: Path) -> None:
+        """list_events orders by event date, not slug."""
+        events_dir = tmp_path / "events"
+        _write_event_config(events_dir / "a" / "config.json", "Late", "2026-09-01", "2026-09-03")
+        _write_event_config(events_dir / "b" / "config.json", "Early", "2026-03-01", "2026-03-03")
+        _write_event_config(events_dir / "c" / "config.json", "Mid", "2026-06-01", "2026-06-03")
+
+        mgr = EventManager(_make_server_config(events_dir))
+        mgr.discover_events()
+
+        assert [s.event_name for s in mgr.list_events()] == ["Early", "Mid", "Late"]
 
     def test_open_status_reflected(self, tmp_path: Path) -> None:
         """list_events correctly shows is_open status."""
